@@ -128,6 +128,8 @@
 .bips-table__link {
   color: var(--link);
   font-weight: 600;
+  /* Titles like OP_CHECKCONTRACTVERIFY are one long word, which pushed Status out of the box. */
+  overflow-wrap: anywhere;
 }
 .bips-table tbody tr:hover .bips-table__link {
   color: var(--link-hover);
@@ -201,8 +203,12 @@
 }
 
 /* ---------- RESPONSIVE ---------- */
+@media (max-width: 1000px) {
+  .col-author {
+    display: none;
+  }
+}
 @media (max-width: 720px) {
-  .col-author,
   .col-layer,
   .col-type {
     display: none;
@@ -211,5 +217,13 @@
 @media (max-width: 640px) {
   .bips-page {
     padding: 28px 16px 64px;
+  }
+  .bips-table :is(th, td) {
+    padding-inline: 8px;
+  }
+  /* As narrow as their content, to leave the width to the title. */
+  .col-n,
+  .col-status {
+    width: 1%;
   }
 }
