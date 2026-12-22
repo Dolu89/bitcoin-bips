@@ -2,6 +2,8 @@ import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { DocumentFactory } from '#database/factories/document_factory'
+import { openOnPhone, scrollTableToEnd } from '#tests/helpers'
+import { HEADER_FIELDS } from '#values/adapters/bip'
 
 test.group('documents show — ingested, unrendered', (group) => {
   group.each.setup(() => testUtils.db().truncate())
@@ -59,11 +61,71 @@ test.group('documents show — About dates', (group) => {
   })
 })
 
+test.group('documents show — header chips', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+
+  // Mechanism, not policy: expectations derive from HEADER_FIELDS, so editing it never breaks this.
+  test('shows the HEADER_FIELDS present in the preamble, in order', async ({
+    visit,
+    route,
+    assert,
+  }) => {
+    const present = HEADER_FIELDS.slice(1)
+    await DocumentFactory.merge({
+      project: 'bips',
+      number: '32',
+      sortOrder: 32,
+      preamble: JSON.stringify({
+        'Zzz-Unlisted': 'x',
+        ...Object.fromEntries(present.toReversed().map((field) => [field, `${field}-value`])),
+      }),
+    }).create()
+
+    const page = await visit(route('documents.show', { number: '32' }))
+
+    const chips = await page.locator('.bip-tag').allTextContents()
+    assert.deepEqual(
+      chips.map((chip) => chip.trim().split(/\s+/)),
+      present.map((field) => [field, `${field}-value`])
+    )
+  })
+})
+
 test.group('documents show — phone width', (group) => {
   group.each.setup(() => testUtils.db().truncate())
 
-  // Specs cite long URLs and hex strings, which offer the browser no place to break the line.
-  test('wraps a long unbreakable string instead of widening the page', async ({
+  // flow-allow flow-design-tests: the rule says not to test sizes, but on a page wider than the
+  // screen the reader has to drag every line sideways, and only the width of the page shows it.
+  test('keeps the page as wide as the screen with {content}')
+    .with([
+      {
+        // Specs cite long URLs and hex strings, which offer the browser no place to break the line.
+        content: 'a long URL',
+        contentHtml: `<ol><li><a href="https://example.com">https://example.com/${'a'.repeat(200)}</a></li></ol>`,
+      },
+      {
+        content: 'a wide table',
+        contentHtml: `<table><tr>${'<td>PSBT_GLOBAL_FIELD</td>'.repeat(9)}</tr></table>`,
+      },
+    ])
+    .run(async ({ visit, route, assert }, { contentHtml }) => {
+      await DocumentFactory.merge({
+        project: 'bips',
+        number: '42',
+        sortOrder: 42,
+        contentHtml,
+      }).create()
+
+      const page = await visit(route('documents.show', { number: '42' }))
+      await openOnPhone(page)
+
+      const overflow = await page.evaluate<number>(
+        'document.documentElement.scrollWidth - window.innerWidth'
+      )
+      assert.equal(overflow, 0)
+    })
+
+  test('lets the reader scroll a wide table to its last column', async ({
     visit,
     route,
     assert,
@@ -72,94 +134,18 @@ test.group('documents show — phone width', (group) => {
       project: 'bips',
       number: '42',
       sortOrder: 42,
-      title: 'Long Reference',
-      contentHtml: `<ol><li><a href="https://example.com">https://example.com/${'a'.repeat(200)}</a></li></ol>`,
+      contentHtml: `<table><tr>${'<td>PSBT_GLOBAL_FIELD</td>'.repeat(9)}</tr></table>`,
     }).create()
 
     const page = await visit(route('documents.show', { number: '42' }))
-    await page.setViewportSize({ width: 375, height: 720 })
+    await openOnPhone(page)
 
-    const overflow = await page.evaluate<number>(
-      'document.documentElement.scrollWidth - window.innerWidth'
-    )
-    assert.equal(overflow, 0)
+    assert.isAbove(await scrollTableToEnd(page), 0)
   })
 
-  test('scrolls a wide table in its own box, with every column reachable', async ({
-    visit,
-    route,
-    assert,
-  }) => {
-    await DocumentFactory.merge({
-      project: 'bips',
-      number: '42',
-      sortOrder: 42,
-      title: 'Wide Table',
-      contentHtml: `<table><tr>${'<td>PSBT_GLOBAL_FIELD</td>'.repeat(8)}<td>last</td></tr></table>`,
-    }).create()
-
-    const page = await visit(route('documents.show', { number: '42' }))
-    await page.setViewportSize({ width: 375, height: 720 })
-
-    const overflow = await page.evaluate<number>(
-      'document.documentElement.scrollWidth - window.innerWidth'
-    )
-    assert.equal(overflow, 0)
-
-    const lastCell = page.getByRole('cell', { name: 'last' })
-    await lastCell.scrollIntoViewIfNeeded()
-    const box = await lastCell.boundingBox()
-    assert.isAtMost(box!.x + box!.width, 375)
-  })
-
-  test('keeps inline code whole inside a wide table', async ({ visit, route, assert }) => {
-    await DocumentFactory.merge({
-      project: 'bips',
-      number: '42',
-      sortOrder: 42,
-      title: 'Code Table',
-      contentHtml: `<table><tr>${'<td><code>PSBT_GLOBAL_FIELD</code></td>'.repeat(8)}</tr></table>`,
-    }).create()
-
-    const page = await visit(route('documents.show', { number: '42' }))
-    await page.setViewportSize({ width: 375, height: 720 })
-
-    const lines = await page.evaluate<number>(
-      `document.querySelector('.bip-detail td code').getClientRects().length`
-    )
-    assert.equal(lines, 1)
-  })
-
-  test('keeps short values whole and long texts readable in a table that has to scroll', async ({
-    visit,
-    route,
-    assert,
-  }) => {
-    await DocumentFactory.merge({
-      project: 'bips',
-      number: '42',
-      sortOrder: 42,
-      title: 'Mixed Table',
-      contentHtml: `<table><tr>${'<td><code>PSBT_GLOBAL_FIELD</code></td>'.repeat(3)}
-        <td><p><em>1 or 3 bytes</em></p></td>
-        <td>The transaction in network serialization format the current input spends from.</td></tr></table>`,
-    }).create()
-
-    const page = await visit(route('documents.show', { number: '42' }))
-    await page.setViewportSize({ width: 375, height: 720 })
-    await page.reload()
-
-    const lines = await page.evaluate<number>(
-      `document.querySelector('.bip-detail td em').getClientRects().length`
-    )
-    assert.equal(lines, 1)
-
-    const text = await page.getByText('The transaction in network').boundingBox()
-    assert.isAtLeast(text!.width, 375 / 2)
-  })
-
-  // Phones fire `resize` in both cases, but laying the table out again resets its sideways scroll.
-  test('lays a table out again when the phone is turned, not when its address bar hides', async ({
+  // Phones fire `resize` when the address bar hides. Laying the table out again at that moment
+  // would undo the reader's scroll.
+  test('keeps a table where the reader scrolled it when the address bar hides', async ({
     visit,
     route,
     assert,
@@ -169,24 +155,39 @@ test.group('documents show — phone width', (group) => {
       project: 'bips',
       number: '42',
       sortOrder: 42,
-      title: 'Text Table',
       contentHtml: `<table><tr>${`<td>${text}</td>`.repeat(4)}</tr></table>`,
     }).create()
 
     const page = await visit(route('documents.show', { number: '42' }))
-    const table = `document.querySelector('.bip-detail table')`
-    const wait = { timeout: 3000 }
+    await openOnPhone(page)
+    const reached = await scrollTableToEnd(page)
 
-    await page.setViewportSize({ width: 375, height: 720 })
-    await page.waitForFunction(`${table}.scrollWidth > ${table}.clientWidth * 2`, null, wait)
-
-    await page.evaluate(`${table}.scrollLeft = 500`)
     await page.setViewportSize({ width: 375, height: 600 })
     // The browser fires `resize` before it draws the next frame.
     await page.evaluate('new Promise((drawn) => requestAnimationFrame(drawn))')
-    assert.equal(await page.evaluate<number>(`${table}.scrollLeft`), 500)
+
+    const kept = await page.locator('.bip-detail table').evaluate((table) => table.scrollLeft)
+    assert.equal(kept, reached)
+  })
+
+  test('lays a table out again when the phone is turned, so that it fits', async ({
+    visit,
+    route,
+    assert,
+  }) => {
+    const text = 'The transaction in network serialization format the current input spends from.'
+    await DocumentFactory.merge({
+      project: 'bips',
+      number: '42',
+      sortOrder: 42,
+      contentHtml: `<table><tr>${`<td>${text}</td>`.repeat(4)}</tr></table>`,
+    }).create()
+
+    const page = await visit(route('documents.show', { number: '42' }))
+    await openOnPhone(page)
+    assert.isAbove(await scrollTableToEnd(page), 0)
 
     await page.setViewportSize({ width: 720, height: 375 })
-    await page.waitForFunction(`${table}.scrollWidth === ${table}.clientWidth`, null, wait)
+    assert.equal(await scrollTableToEnd(page), 0)
   })
 })

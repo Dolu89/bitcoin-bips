@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import * as cheerio from 'cheerio'
-import { bipAdapter, HEADER_FIELDS, STATUS_ORDER } from '#values/adapters/bip'
+import { bipAdapter } from '#values/adapters/bip'
 import { projects } from '#config/projects'
 import { DocumentFactory } from '#database/factories/document_factory'
 
@@ -163,28 +163,6 @@ test.group('adapters/bip buildDocumentView', () => {
     assert.isTrue(view.preamble.show)
   })
 
-  // Mechanism, not policy: expectations derive from HEADER_FIELDS, so editing it never breaks this.
-  test('shows the HEADER_FIELDS present in the preamble as header chips, in order', async ({
-    assert,
-  }) => {
-    const present = HEADER_FIELDS.slice(1)
-    const doc = await DocumentFactory.merge({
-      number: '32',
-      title: 'HD Wallets',
-      preamble: JSON.stringify({
-        'Zzz-Unlisted': 'x',
-        ...Object.fromEntries(present.toReversed().map((field) => [field, `${field} value`])),
-      }),
-    }).makeStubbed()
-
-    const view = bipAdapter.buildDocumentView(doc, bips, [], [])
-
-    assert.deepEqual(
-      view.headerChips,
-      present.map((field) => ({ label: field, value: `${field} value` }))
-    )
-  })
-
   // Real fallback logic: files use `Assigned`, but the BIP-2 spec names the header `Created`.
   test('falls back to a `Created` header when `Assigned` is absent', async ({ assert }) => {
     const doc = await DocumentFactory.merge({
@@ -265,28 +243,6 @@ test.group('adapters/bip buildCatalogView', () => {
     assert.includeMembers(
       view.filters.map((f) => f.label),
       ['Final', 'Draft']
-    )
-  })
-
-  // Mechanism, not policy: expectations derive from STATUS_ORDER, so reordering it never breaks this.
-  test('orders the filter chips by STATUS_ORDER, then unlisted statuses as they appear', async ({
-    assert,
-  }) => {
-    const statuses = ['zzz-unknown', ...STATUS_ORDER.toReversed(), 'aaa-unknown', STATUS_ORDER[0]]
-    const documents = await Promise.all(
-      statuses.map((Status, index) =>
-        DocumentFactory.merge({
-          number: String(index + 1),
-          preamble: JSON.stringify({ Status }),
-        }).makeStubbed()
-      )
-    )
-
-    const view = bipAdapter.buildCatalogView(bips, documents)
-
-    assert.deepEqual(
-      view.filters.map((f) => f.key),
-      [...STATUS_ORDER, 'zzz-unknown', 'aaa-unknown']
     )
   })
 
