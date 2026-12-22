@@ -26,6 +26,7 @@
 }
 .search-head .bips-title {
   margin: 4px 0 0;
+  overflow-wrap: anywhere;
 }
 
 /* Match highlight on found text in titles + authors. */
@@ -151,6 +152,7 @@
 .search-empty p {
   font-size: 16px;
   margin: 0 0 12px;
+  overflow-wrap: anywhere;
 }
 .search-empty .bips-link {
   background: none;
