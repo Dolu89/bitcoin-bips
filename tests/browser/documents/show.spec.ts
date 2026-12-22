@@ -84,4 +84,49 @@ test.group('documents show — phone width', (group) => {
     )
     assert.equal(overflow, 0)
   })
+
+  test('scrolls a wide table in its own box, with every column reachable', async ({
+    visit,
+    route,
+    assert,
+  }) => {
+    await DocumentFactory.merge({
+      project: 'bips',
+      number: '42',
+      sortOrder: 42,
+      title: 'Wide Table',
+      contentHtml: `<table><tr>${'<td>PSBT_GLOBAL_FIELD</td>'.repeat(8)}<td>last</td></tr></table>`,
+    }).create()
+
+    const page = await visit(route('documents.show', { number: '42' }))
+    await page.setViewportSize({ width: 375, height: 720 })
+
+    const overflow = await page.evaluate<number>(
+      'document.documentElement.scrollWidth - window.innerWidth'
+    )
+    assert.equal(overflow, 0)
+
+    const lastCell = page.getByRole('cell', { name: 'last' })
+    await lastCell.scrollIntoViewIfNeeded()
+    const box = await lastCell.boundingBox()
+    assert.isAtMost(box!.x + box!.width, 375)
+  })
+
+  test('keeps inline code whole inside a wide table', async ({ visit, route, assert }) => {
+    await DocumentFactory.merge({
+      project: 'bips',
+      number: '42',
+      sortOrder: 42,
+      title: 'Code Table',
+      contentHtml: `<table><tr>${'<td><code>PSBT_GLOBAL_FIELD</code></td>'.repeat(8)}</tr></table>`,
+    }).create()
+
+    const page = await visit(route('documents.show', { number: '42' }))
+    await page.setViewportSize({ width: 375, height: 720 })
+
+    const lines = await page.evaluate<number>(
+      `document.querySelector('.bip-detail td code').getClientRects().length`
+    )
+    assert.equal(lines, 1)
+  })
 })

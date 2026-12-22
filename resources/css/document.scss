@@ -120,6 +120,15 @@
 [data-theme='dark'] .bips-prose .shiki span {
   color: var(--shiki-dark) !important;
 }
+/* A table wider than the column scrolls in its own box, like a code block, not the whole page.
+   So its inline code can stay whole: breaking it to save width stacked it letter by letter. */
+.bip-detail table {
+  display: block;
+  overflow-x: auto;
+}
+.bip-detail table code {
+  overflow-wrap: break-word;
+}
 
 /* collapsible source preamble (closed by default) */
 .bip-preamble {
