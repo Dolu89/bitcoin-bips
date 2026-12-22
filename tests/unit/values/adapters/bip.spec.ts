@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import * as cheerio from 'cheerio'
-import { bipAdapter } from '#values/adapters/bip'
+import { bipAdapter, STATUS_ORDER } from '#values/adapters/bip'
 import { projects } from '#config/projects'
 import { DocumentFactory } from '#database/factories/document_factory'
 
@@ -243,6 +243,28 @@ test.group('adapters/bip buildCatalogView', () => {
     assert.includeMembers(
       view.filters.map((f) => f.label),
       ['Final', 'Draft']
+    )
+  })
+
+  // Mechanism, not policy: expectations derive from STATUS_ORDER, so reordering it never breaks this.
+  test('orders the filter chips by STATUS_ORDER, then unlisted statuses as they appear', async ({
+    assert,
+  }) => {
+    const statuses = ['zzz-unknown', ...STATUS_ORDER.toReversed(), 'aaa-unknown', STATUS_ORDER[0]]
+    const documents = await Promise.all(
+      statuses.map((Status, index) =>
+        DocumentFactory.merge({
+          number: String(index + 1),
+          preamble: JSON.stringify({ Status }),
+        }).makeStubbed()
+      )
+    )
+
+    const view = bipAdapter.buildCatalogView(bips, documents)
+
+    assert.deepEqual(
+      view.filters.map((f) => f.key),
+      [...STATUS_ORDER, 'zzz-unknown', 'aaa-unknown']
     )
   })
 

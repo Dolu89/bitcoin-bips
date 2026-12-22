@@ -46,6 +46,12 @@ const STATUS_TONE: Record<string, BadgeTone> = {
   Obsolete: 'neutral',
 }
 
+/**
+ * Order of the catalog's status filters, most relevant to a reader first (BIP 3 status names).
+ * Statuses missing from this list come last, as they appear in the catalog.
+ */
+export const STATUS_ORDER = ['Deployed', 'Complete', 'Draft', 'Closed']
+
 /** Standfirst shown above the BIP catalog (was the inline `project.key === 'bips'` template branch). */
 const INTRO_HTML = `<p>
   People wishing to submit BIPs first should propose their idea or document to the
@@ -239,10 +245,10 @@ export const bipAdapter: ProjectAdapter = {
       }
     })
 
-    const filters = [...new Set(rows.map((r) => r.filterKey).filter(Boolean))].map((status) => ({
-      key: status as string,
-      label: status as string,
-    }))
+    // A Set keeps insertion order: the listed statuses first, then any others as they appear.
+    const present = new Set(rows.flatMap((r) => r.filterKey || []))
+    const statuses = new Set([...STATUS_ORDER.filter((s) => present.has(s)), ...present])
+    const filters = [...statuses].map((status) => ({ key: status, label: status }))
 
     return { introHtml: INTRO_HTML, columns, rows, filters, total: documents.length }
   },
