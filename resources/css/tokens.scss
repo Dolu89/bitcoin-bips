@@ -224,6 +224,8 @@
   font-size: var(--text-base);
   line-height: var(--leading-body);
   color: var(--fg);
+  /* Long URLs and hex strings have no break point: wrap them instead of widening the page. */
+  overflow-wrap: break-word;
 }
 /* Offset anchored headings below the sticky top header on TOC click / deep link. */
 .bips-prose :is(h1, h2, h3, h4, h5, h6)[id] {

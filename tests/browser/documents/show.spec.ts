@@ -58,3 +58,30 @@ test.group('documents show — About dates', (group) => {
     await page.assertExists('.bip-meta-rail >> text=2020-05-01')
   })
 })
+
+test.group('documents show — phone width', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+
+  // Specs cite long URLs and hex strings, which offer the browser no place to break the line.
+  test('wraps a long unbreakable string instead of widening the page', async ({
+    visit,
+    route,
+    assert,
+  }) => {
+    await DocumentFactory.merge({
+      project: 'bips',
+      number: '42',
+      sortOrder: 42,
+      title: 'Long Reference',
+      contentHtml: `<ol><li><a href="https://example.com">https://example.com/${'a'.repeat(200)}</a></li></ol>`,
+    }).create()
+
+    const page = await visit(route('documents.show', { number: '42' }))
+    await page.setViewportSize({ width: 375, height: 720 })
+
+    const overflow = await page.evaluate<number>(
+      'document.documentElement.scrollWidth - window.innerWidth'
+    )
+    assert.equal(overflow, 0)
+  })
+})
