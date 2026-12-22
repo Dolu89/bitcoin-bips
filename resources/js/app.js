@@ -248,6 +248,36 @@ Alpine.data('historyDrawer', (url) => ({
   })
 })()
 
+// Tables in specs and READMEs: marks the long texts, and the tables too wide for the page, so that
+// document.scss can give their columns a readable width. Measured again when the page width or the
+// font changes.
+;(function () {
+  const tables = [...document.querySelectorAll('.bips-prose table')]
+  if (!tables.length) return
+
+  tables.forEach((table) => {
+    table.querySelectorAll('th, td').forEach((cell) => {
+      cell.classList.toggle('is-long', cell.textContent.trim().length >= 40)
+    })
+  })
+
+  let width
+  const measure = () => {
+    width = window.innerWidth
+    tables.forEach((table) => table.classList.remove('is-wide'))
+    tables
+      .filter((table) => table.scrollWidth > table.clientWidth)
+      .forEach((table) => table.classList.add('is-wide'))
+  }
+  measure()
+  document.fonts.ready.then(measure)
+  // Phones also fire `resize` when the address bar hides: measuring then would undo the reader's
+  // sideways scroll.
+  window.addEventListener('resize', () => {
+    if (window.innerWidth !== width) measure()
+  })
+})()
+
 // Live search overlay: as-you-type results fetched as a bare fragment and injected, with the
 // shareable address kept in sync. Seeds itself open when landing on the /search URL with a query.
 Alpine.data('searchOverlay', (url) => ({

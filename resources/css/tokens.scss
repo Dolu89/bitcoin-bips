@@ -294,6 +294,10 @@
 .bips-prose :not(pre) > code {
   overflow-wrap: anywhere;
 }
+/* Not in a table: a narrow column would stack the code letter by letter. */
+.bips-prose table code {
+  overflow-wrap: break-word;
+}
 .bips-eyebrow {
   font-family: var(--font-display);
   font-weight: 600;

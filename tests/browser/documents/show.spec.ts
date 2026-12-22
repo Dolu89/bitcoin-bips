@@ -129,4 +129,64 @@ test.group('documents show — phone width', (group) => {
     )
     assert.equal(lines, 1)
   })
+
+  test('keeps short values whole and long texts readable in a table that has to scroll', async ({
+    visit,
+    route,
+    assert,
+  }) => {
+    await DocumentFactory.merge({
+      project: 'bips',
+      number: '42',
+      sortOrder: 42,
+      title: 'Mixed Table',
+      contentHtml: `<table><tr>${'<td><code>PSBT_GLOBAL_FIELD</code></td>'.repeat(3)}
+        <td><p><em>1 or 3 bytes</em></p></td>
+        <td>The transaction in network serialization format the current input spends from.</td></tr></table>`,
+    }).create()
+
+    const page = await visit(route('documents.show', { number: '42' }))
+    await page.setViewportSize({ width: 375, height: 720 })
+    await page.reload()
+
+    const lines = await page.evaluate<number>(
+      `document.querySelector('.bip-detail td em').getClientRects().length`
+    )
+    assert.equal(lines, 1)
+
+    const text = await page.getByText('The transaction in network').boundingBox()
+    assert.isAtLeast(text!.width, 375 / 2)
+  })
+
+  // Phones fire `resize` in both cases, but laying the table out again resets its sideways scroll.
+  test('lays a table out again when the phone is turned, not when its address bar hides', async ({
+    visit,
+    route,
+    assert,
+  }) => {
+    const text = 'The transaction in network serialization format the current input spends from.'
+    await DocumentFactory.merge({
+      project: 'bips',
+      number: '42',
+      sortOrder: 42,
+      title: 'Text Table',
+      contentHtml: `<table><tr>${`<td>${text}</td>`.repeat(4)}</tr></table>`,
+    }).create()
+
+    const page = await visit(route('documents.show', { number: '42' }))
+    const table = `document.querySelector('.bip-detail table')`
+    const wait = { timeout: 3000 }
+
+    await page.setViewportSize({ width: 375, height: 720 })
+    await page.waitForFunction(`${table}.scrollWidth > ${table}.clientWidth * 2`, null, wait)
+
+    await page.evaluate(`${table}.scrollLeft = 500`)
+    await page.setViewportSize({ width: 375, height: 600 })
+    // The browser fires `resize` before it draws the next frame.
+    await page.evaluate('new Promise((drawn) => requestAnimationFrame(drawn))')
+    assert.equal(await page.evaluate<number>(`${table}.scrollLeft`), 500)
+
+    await page.setViewportSize({ width: 720, height: 375 })
+    await page.waitForFunction(`${table}.scrollWidth === ${table}.clientWidth`, null, wait)
+  })
 })
