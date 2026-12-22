@@ -62,8 +62,9 @@ const INTRO_HTML = `<p>
   After discussion, please open a PR. After copy-editing and acceptance, it will be published here.
 </p>
 <p>
-  Having a BIP here does not make it a formally accepted standard until its status becomes
-  <strong>Final</strong> or <strong>Active</strong>.
+  Having a BIP published here does not indicate that it is a good idea, has community consensus, or
+  is about to be adopted. A BIP becomes <strong>Deployed</strong> once it is settled and in active
+  use.
 </p>`
 
 /** The status Badge for a document, or undefined when it has no status. */
