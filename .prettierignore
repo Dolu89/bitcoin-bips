@@ -2,8 +2,11 @@
 node_modules
 build
 .flow/
+.flow/docs/
+.flow/lenses/
 design-system/
 .claude/skills/flow-*
+.claude/agents/flow-*
 
 # Edge templates — prettier has no Edge parser and mangles them (inserts stray blank lines).
 *.edge

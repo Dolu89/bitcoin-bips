@@ -56,6 +56,26 @@ test.group('search show', (group) => {
     await page.assertNotExists('text=HD Wallets')
   })
 
+  // flow-allow flow-design-tests: the rule says not to test sizes, but an overlay that scrolls
+  // sideways hides part of the message from the reader, and only its width shows it.
+  test('a long unbreakable query wraps instead of widening the overlay', async ({
+    visit,
+    route,
+    assert,
+  }) => {
+    useFakeSearch({ records: [] })
+
+    const page = await visit(route('home'))
+    await page.setViewportSize({ width: 375, height: 720 })
+    await page.getByPlaceholder(SEARCH_BOX, { exact: true }).fill('z'.repeat(64))
+    await page.assertVisible('text=No proposals match')
+
+    const overflow = await page.evaluate<number>(
+      `(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth)(document.querySelector('.search-overlay'))`
+    )
+    assert.equal(overflow, 0)
+  })
+
   test('results are scoped to the current project', async ({ visit, route }) => {
     useFakeSearch({
       records: [

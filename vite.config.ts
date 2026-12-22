@@ -8,7 +8,7 @@ export default defineConfig({
        * Entrypoints of your application. Each entrypoint will
        * result in a separate bundle.
        */
-      entrypoints: ['resources/css/app.scss', 'resources/js/app.js'],
+      entryPoints: ['resources/css/app.scss', 'resources/js/app.js'],
 
       /**
        * Paths to watch and reload the browser on file change
@@ -16,6 +16,15 @@ export default defineConfig({
       reload: ['resources/views/**/*.edge'],
     }),
   ],
+
+  build: {
+    /**
+     * Browsers the assets are compiled for: the default list of Vite 7. The one of
+     * Vite 8 starts at Safari 16.4 and writes media queries as `(width <= 640px)`,
+     * which older iPhones ignore: they would get the desktop layout.
+     */
+    target: ['chrome107', 'edge107', 'firefox104', 'safari16'],
+  },
 
   server: {
     /**

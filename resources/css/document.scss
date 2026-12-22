@@ -120,6 +120,46 @@
 [data-theme='dark'] .bips-prose .shiki span {
   color: var(--shiki-dark) !important;
 }
+/* Tables in a spec. One wider than the column scrolls in its own box, not the whole page. */
+.bip-detail table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 0 var(--space-5);
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+.bip-detail :is(th, td) {
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.bip-detail th {
+  background: var(--brand-tint);
+  color: var(--fg-strong);
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.bip-detail :is(th, td) > :last-child {
+  margin-bottom: 0;
+}
+/* `is-long` (long text) and `is-wide` (table that has to scroll) are set by app.js: CSS can select
+   neither. Once a table scrolls, its short values stay on one line and its long texts get a
+   readable width, instead of every column shrinking to its longest word. */
+.bips-prose .is-long {
+  min-width: 13ch;
+}
+.bips-prose .is-wide td:not(.is-long),
+.bips-prose .is-wide td:not(.is-long) p {
+  white-space: nowrap;
+}
+.bips-prose .is-wide .is-long {
+  min-width: min(70vw, 32ch);
+}
 
 /* collapsible source preamble (closed by default) */
 .bip-preamble {
@@ -551,6 +591,18 @@
 @media (max-width: 640px) {
   .bip-layout {
     padding: 26px 16px 64px;
+  }
+  /* Scroll from screen edge to screen edge: a column cut by the edge reads as "there is more". */
+  .bips-prose table {
+    display: block;
+    width: auto;
+    max-width: none;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    overflow-x: auto;
+  }
+  .bips-prose :is(th, td) {
+    padding-inline: 8px;
   }
   .bip-head__title {
     font-size: 1.9rem;

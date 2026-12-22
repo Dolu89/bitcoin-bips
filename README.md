@@ -63,7 +63,7 @@ If you'd rather not run an external cron, the app can schedule itself: set `SYNC
 
 ## Deploying
 
-There's a `Dockerfile` (multi-stage — it bundles a recent pandoc and compiles the native SQLite driver against the runtime image) and a `docker-compose.yml` that brings the app up alongside Meilisearch. The compose file is wired for [Dokploy](https://dokploy.com): it expects an external `dokploy-network` so Dokploy's Traefik can route to the app and handle TLS.
+There's a `Dockerfile` (multi-stage — it bundles a recent pandoc and the native SQLite driver, prebuilt for the runtime image) and a `docker-compose.yml` that brings the app up alongside Meilisearch. The compose file is wired for [Dokploy](https://dokploy.com): it expects an external `dokploy-network` so Dokploy's Traefik can route to the app and handle TLS.
 
 The variables you must set are `APP_KEY`, `APP_URL`, and `MEILISEARCH_API_KEY`. Add `GITHUB_API_KEY` if the container should ingest, and set `BIPS_DOMAIN` / `NIPS_DOMAIN` to your real hosts. Migrations run automatically on startup, and the container answers a `/up` healthcheck.
 

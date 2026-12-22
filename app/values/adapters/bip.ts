@@ -46,6 +46,15 @@ const STATUS_TONE: Record<string, BadgeTone> = {
   Obsolete: 'neutral',
 }
 
+/**
+ * Order of the catalog's status filters, most relevant to a reader first (BIP 3 status names).
+ * Statuses missing from this list come last, as they appear in the catalog.
+ */
+export const STATUS_ORDER = ['Deployed', 'Complete', 'Draft', 'Closed']
+
+/** Preamble fields shown as chips in the spec header, in order. A field a BIP lacks is skipped. */
+export const HEADER_FIELDS = ['Type', 'Layer', 'Version']
+
 /** Standfirst shown above the BIP catalog (was the inline `project.key === 'bips'` template branch). */
 const INTRO_HTML = `<p>
   People wishing to submit BIPs first should propose their idea or document to the
@@ -53,8 +62,9 @@ const INTRO_HTML = `<p>
   After discussion, please open a PR. After copy-editing and acceptance, it will be published here.
 </p>
 <p>
-  Having a BIP here does not make it a formally accepted standard until its status becomes
-  <strong>Final</strong> or <strong>Active</strong>.
+  Having a BIP published here does not indicate that it is a good idea, has community consensus, or
+  is about to be adopted. A BIP becomes <strong>Deployed</strong> once it is settled and in active
+  use.
 </p>`
 
 /** The status Badge for a document, or undefined when it has no status. */
@@ -164,7 +174,7 @@ export const bipAdapter: ProjectAdapter = {
     const preamble = document.preambleData
     const badge = statusBadge(preamble)
 
-    const headerChips = (['Type', 'Layer'] as const).flatMap((key) => {
+    const headerChips = HEADER_FIELDS.flatMap((key) => {
       const value = scalar(preamble[key])
       return value ? [{ label: key, value }] : []
     })
@@ -239,10 +249,10 @@ export const bipAdapter: ProjectAdapter = {
       }
     })
 
-    const filters = [...new Set(rows.map((r) => r.filterKey).filter(Boolean))].map((status) => ({
-      key: status as string,
-      label: status as string,
-    }))
+    // A Set keeps insertion order: the listed statuses first, then any others as they appear.
+    const present = new Set(rows.flatMap((r) => r.filterKey || []))
+    const statuses = new Set([...STATUS_ORDER.filter((s) => present.has(s)), ...present])
+    const filters = [...statuses].map((status) => ({ key: status, label: status }))
 
     return { introHtml: INTRO_HTML, columns, rows, filters, total: documents.length }
   },
