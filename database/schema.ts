@@ -147,6 +147,9 @@ export class QueueJobSchema extends BaseModel {
   static $columns = [
     'acquiredAt',
     'data',
+    'dedupAt',
+    'dedupId',
+    'dedupTtl',
     'error',
     'executeAt',
     'finishedAt',
@@ -161,6 +164,12 @@ export class QueueJobSchema extends BaseModel {
   declare acquiredAt: bigint | number | null
   @column()
   declare data: string
+  @column()
+  declare dedupAt: bigint | number | null
+  @column()
+  declare dedupId: string | null
+  @column()
+  declare dedupTtl: bigint | number | null
   @column()
   declare error: string | null
   @column()
@@ -203,16 +212,16 @@ export class QueueScheduleSchema extends BaseModel {
   declare cronExpression: string | null
   @column()
   declare everyMs: bigint | number | null
-  @column.dateTime()
-  declare fromDate: DateTime | null
+  @column()
+  declare fromDate: bigint | number | null
   @column({ isPrimary: true })
   declare id: string
-  @column.dateTime()
-  declare lastRunAt: DateTime | null
+  @column()
+  declare lastRunAt: bigint | number | null
   @column()
   declare name: string
-  @column.dateTime()
-  declare nextRunAt: DateTime | null
+  @column()
+  declare nextRunAt: bigint | number | null
   @column()
   declare payload: string
   @column()
@@ -223,8 +232,8 @@ export class QueueScheduleSchema extends BaseModel {
   declare status: string
   @column()
   declare timezone: string
-  @column.dateTime()
-  declare toDate: DateTime | null
+  @column()
+  declare toDate: bigint | number | null
 }
 
 export class UserSchema extends BaseModel {

@@ -4,7 +4,8 @@
 FROM node:24-bookworm-slim AS build
 WORKDIR /app
 
-# Toolchain for better-sqlite3's native build. Absent from the final image.
+# Toolchain for better-sqlite3. It ships its binaries prebuilt since v13, yet npm still runs
+# node-gyp on it: without Python, `npm ci` fails. Absent from the final image.
 RUN apt-get update \
   && apt-get install -y --no-install-recommends python3 make g++ \
   && rm -rf /var/lib/apt/lists/*
@@ -15,8 +16,8 @@ RUN npm ci
 COPY . .
 RUN node ace build
 
-# Reinstall production-only deps inside the build output. This recompiles
-# better-sqlite3 on the same base as the runtime stage → ABI-compatible.
+# Reinstall production-only deps inside the build output, on the same base as the runtime
+# stage → the native binaries match it.
 WORKDIR /app/build
 RUN npm ci --omit=dev
 
