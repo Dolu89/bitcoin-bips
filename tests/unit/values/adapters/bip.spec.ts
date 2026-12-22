@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import * as cheerio from 'cheerio'
-import { bipAdapter, STATUS_ORDER } from '#values/adapters/bip'
+import { bipAdapter, HEADER_FIELDS, STATUS_ORDER } from '#values/adapters/bip'
 import { projects } from '#config/projects'
 import { DocumentFactory } from '#database/factories/document_factory'
 
@@ -161,6 +161,28 @@ test.group('adapters/bip buildDocumentView', () => {
       { type: 'date', label: 'Updated', display: '2020-05-01' },
     ])
     assert.isTrue(view.preamble.show)
+  })
+
+  // Mechanism, not policy: expectations derive from HEADER_FIELDS, so editing it never breaks this.
+  test('shows the HEADER_FIELDS present in the preamble as header chips, in order', async ({
+    assert,
+  }) => {
+    const present = HEADER_FIELDS.slice(1)
+    const doc = await DocumentFactory.merge({
+      number: '32',
+      title: 'HD Wallets',
+      preamble: JSON.stringify({
+        'Zzz-Unlisted': 'x',
+        ...Object.fromEntries(present.toReversed().map((field) => [field, `${field} value`])),
+      }),
+    }).makeStubbed()
+
+    const view = bipAdapter.buildDocumentView(doc, bips, [], [])
+
+    assert.deepEqual(
+      view.headerChips,
+      present.map((field) => ({ label: field, value: `${field} value` }))
+    )
   })
 
   // Real fallback logic: files use `Assigned`, but the BIP-2 spec names the header `Created`.

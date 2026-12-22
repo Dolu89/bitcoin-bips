@@ -52,6 +52,9 @@ const STATUS_TONE: Record<string, BadgeTone> = {
  */
 export const STATUS_ORDER = ['Deployed', 'Complete', 'Draft', 'Closed']
 
+/** Preamble fields shown as chips in the spec header, in order. A field a BIP lacks is skipped. */
+export const HEADER_FIELDS = ['Type', 'Layer', 'Version']
+
 /** Standfirst shown above the BIP catalog (was the inline `project.key === 'bips'` template branch). */
 const INTRO_HTML = `<p>
   People wishing to submit BIPs first should propose their idea or document to the
@@ -170,7 +173,7 @@ export const bipAdapter: ProjectAdapter = {
     const preamble = document.preambleData
     const badge = statusBadge(preamble)
 
-    const headerChips = (['Type', 'Layer'] as const).flatMap((key) => {
+    const headerChips = HEADER_FIELDS.flatMap((key) => {
       const value = scalar(preamble[key])
       return value ? [{ label: key, value }] : []
     })
